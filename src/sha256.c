@@ -93,6 +93,7 @@ void sha256_update(SHA256_CTX* ctx, const uint8_t* data, size_t len) {
     }
 }
 void sha256_final(SHA256_CTX* ctx, uint8_t digest[32]){
+    uint64_t real_bytes = ctx->buf_len;
     ctx->buffer[ctx->buf_len] = 0x80;
     ctx->buf_len++;
 
@@ -104,25 +105,26 @@ void sha256_final(SHA256_CTX* ctx, uint8_t digest[32]){
     }else{
         memset(ctx->buffer + ctx->buf_len, 0, 56 - ctx->buf_len);
     }
-    ctx->bit_len += (ctx->buf_len - 1) * 8;  // -1 for the 0x80 byte
+    ctx->bit_len += real_bytes* 8; 
+
+    
 
 
     int count = 0;
-    for(int i = 56; i < 64; i++){
-        int bits =  56;
-        ctx->buffer[i] = (ctx->bit_len >> (bits - (count * 8))) & 0xFF;
+    for(int i = 63; i >= 56; i--){
+        ctx->buffer[i] = (ctx->bit_len >> (count * 8)) & 0xFF;
         count++;
     }
-
 
     sha256_compress(ctx);
 
     for (int i = 0; i < 8; i++) {
-        digest[i*4]     = (ctx->state[i] >> 24) & 0xFF;
+        digest[i*4] = (ctx->state[i] >> 24) & 0xFF;
         digest[i*4 + 1] = (ctx->state[i] >> 16) & 0xFF;
         digest[i*4 + 2] = (ctx->state[i] >> 8) & 0xFF;
         digest[i*4 + 3] =  ctx->state[i] & 0xFF;
     }
+
 }
 
 void sha256(const uint8_t* data, size_t len, uint8_t digest[32]) {
